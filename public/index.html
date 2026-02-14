@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Snake — Fullstack</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main>
+    <h1>Snake 🐍</h1>
+
+    <section class="game-area">
+      <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+      <div class="controls">
+        <div class="buttons">
+          <button id="startBtn">Start</button>
+          <button id="pauseBtn">Pause</button>
+          <button id="restartBtn">Restart</button>
+        </div>
+
+        <label>Difficulty:
+          <select id="difficulty">
+            <option value="8">Easy</option>
+            <option value="12" selected>Normal</option>
+            <option value="18">Hard</option>
+            <option value="25">Extreme</option>
+          </select>
+        </label>
+
+            <div class="scoreboard">
+          <div>Score: <span id="score">0</span></div>
+          <div>High: <span id="high">0</span></div>
+        </div>
+
+        <form id="submitForm" class="hidden">
+          <input id="playerName" placeholder="Your name" maxlength="20" required />
+          <button type="submit">Submit Score</button>
+        </form>
+
+        <div id="authArea" class="auth-area">
+          <div id="userInfo" class="hidden">Logged in as <strong id="userName"></strong> <button id="logoutBtn">Logout</button> <a id="accountLink" href="/account.html">My Account</a></div>
+          <form id="authForm" class="auth-form">
+            <input id="authUser" placeholder="Username" maxlength="20" required />
+            <input id="authPass" placeholder="Password" type="password" required />
+            <div class="auth-buttons">
+              <button type="button" id="loginBtn">Login</button>
+              <button type="button" id="registerBtn">Register</button>
+            </div>
+            <div id="authMsg" class="auth-msg hidden"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="leaderboard">
+      <h2>Leaderboard</h2>
+      <ol id="leaderList"></ol>
+    </section>
+
+    <p class="notes">Controls: Arrow keys / WASD. On mobile, tap the canvas then swipe.</p>
+  </main>
+
+  <script src="/game.js"></script>
+  <script src="/leaderboard.js"></script>
+</body>
+</html>

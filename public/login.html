@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Log in — Snake</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main>
+    <h1>Welcome to Snake Game🐍</h1>
+    <section class="auth-page">
+      <form id="authForm" class="auth-form">
+        <input id="authUser" placeholder="Username" maxlength="20" required />
+        <input id="authPass" placeholder="Password" type="password" required />
+        <div class="auth-buttons">
+          <button type="button" id="loginBtn">Login</button>
+          <button type="button" id="registerBtn">Register</button>
+        </div>
+        <div id="authMsg" class="auth-msg hidden"></div>
+      </form>
+      <p class="notes">After logging in you'll be redirected to the game.</p>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      const loginBtn = document.getElementById('loginBtn');
+      const registerBtn = document.getElementById('registerBtn');
+      const authUser = document.getElementById('authUser');
+      const authPass = document.getElementById('authPass');
+      const authMsg = document.getElementById('authMsg');
+
+      function show(msg, type='error'){
+        authMsg.textContent = msg;
+        authMsg.classList.remove('hidden','error','success');
+        authMsg.classList.add(type === 'success' ? 'success' : 'error');
+      }
+
+      function clearMsg(){ authMsg.textContent=''; authMsg.classList.add('hidden'); }
+
+      loginBtn.addEventListener('click', async () => {
+        clearMsg();
+        const username = authUser.value.trim();
+        const password = authPass.value;
+        if (!username || !password) return show('Enter username and password');
+        loginBtn.disabled = true; registerBtn.disabled = true;
+        try {
+          const res = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+          if (!res.ok) throw new Error('Login failed');
+          window.location = '/';
+        } catch (err) { show('Login failed'); }
+        loginBtn.disabled = false; registerBtn.disabled = false;
+      });
+
+      registerBtn.addEventListener('click', async () => {
+        clearMsg();
+        const username = authUser.value.trim();
+        const password = authPass.value;
+        if (!username || !password) return show('Enter username and password');
+        loginBtn.disabled = true; registerBtn.disabled = true;
+        try {
+          const res = await fetch('/api/register', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+          if (!res.ok) { const j = await res.json(); throw new Error(j.error || 'Register failed'); }
+          window.location = '/';
+        } catch (err) { show(err.message || 'Register failed'); }
+        loginBtn.disabled = false; registerBtn.disabled = false;
+      });
+
+      // If already logged in, go to / immediately
+      (async function(){
+        try {
+          const r = await fetch('/api/me', { credentials: 'same-origin' });
+          const me = await r.json();
+          if (me) window.location = '/';
+        } catch (err) { /* ignore */ }
+      })();
+    })();
+  </script>
+</body>
+</html>

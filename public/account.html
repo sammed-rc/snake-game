@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Account — Snake</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main>
+    <h1>My Account</h1>
+    <div id="accountInfo">
+      <div id="accUser"></div>
+      <button id="accLogout">Logout</button>
+    </div>
+
+    <section id="myScores">
+      <h2>Your Scores</h2>
+      <ol id="myScoreList"></ol>
+      <button id="exportCsv">Export CSV</button>
+    </section>
+
+    <section id="accountActions">
+      <h2>Account</h2>
+      <form id="changePasswordForm">
+        <input id="currentPass" type="password" placeholder="Current password" required />
+        <input id="newPass" type="password" placeholder="New password (min 8 chars)" required />
+        <input id="newPassConfirm" type="password" placeholder="Confirm new password" required />
+        <button id="changePassBtn" type="button">Change Password</button>
+        <div id="changePassMsg" class="auth-msg hidden"></div>
+      </form>
+
+      <div class="danger">
+        <button id="deleteAccountBtn" class="danger-btn">Delete Account</button>
+      </div>
+    </section>
+
+    <!-- Delete confirmation modal -->
+    <div id="modal" class="modal hidden" role="dialog" aria-hidden="true">
+      <div class="modal-content">
+        <h3>Confirm Delete Account</h3>
+        <p>Type your password to confirm deletion. This cannot be undone.</p>
+        <input id="confirmPass" type="password" placeholder="Password" />
+        <div class="modal-actions">
+          <button id="confirmDelete">Delete</button>
+          <button id="cancelDelete">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <p><a href="/">Back to game</a></p>
+  </main>
+
+  <script src="/account.js"></script>
+</body>
+</html>
