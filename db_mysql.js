@@ -58,7 +58,10 @@ async function init() {
   await p.execute(`
     CREATE TABLE IF NOT EXISTS users (
       username VARCHAR(100) PRIMARY KEY,
+      email VARCHAR(255) NOT NULL,
       password_hash VARCHAR(255) NOT NULL,
+      phone VARCHAR(20),
+      is_registered BOOLEAN DEFAULT FALSE,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
@@ -90,20 +93,47 @@ async function getTop(limit = 10) {
 
 async function findUserByUsername(username) {
   const p = getPool();
-  const [rows] = await p.execute('SELECT username, password_hash, created_at FROM users WHERE username = ?', [username]);
+  const [rows] = await p.execute('SELECT username, email, password_hash, phone, is_registered, created_at FROM users WHERE username = ?', [username]);
   return rows[0] || null;
 }
 
-async function createUser(username, password) {
+async function findUserByEmail(email) {
+  const p = getPool();
+  const [rows] = await p.execute('SELECT username, email, password_hash, phone, is_registered, created_at FROM users WHERE email = ?', [email]);
+  return rows[0] || null;
+}
+
+async function createUser(username, email, password) {
   const p = getPool();
   const passwordHash = await bcrypt.hash(password, 10);
   try {
-    await p.execute('INSERT INTO users (username, password_hash) VALUES (?, ?)', [username, passwordHash]);
-    return { username, passwordHash, created_at: new Date().toISOString() };
+    await p.execute('INSERT INTO users (username, email, password_hash, is_registered) VALUES (?, ?, ?, FALSE)', [username, email, passwordHash]);
+    return { username, email, passwordHash, is_registered: false, created_at: new Date().toISOString() };
   } catch (err) {
-    if (err && err.code === 'ER_DUP_ENTRY') throw new Error('User exists');
+    if (err && err.code === 'ER_DUP_ENTRY') throw new Error('Username already exists');
     throw err;
   }
+}
+
+async function completeRegistration(email, phone) {
+  const p = getPool();
+  const [res] = await p.execute('UPDATE users SET phone = ?, is_registered = TRUE WHERE email = ?', [phone, email]);
+  if (res.affectedRows === 0) throw new Error('User not found');
+  return true;
+}
+
+async function validateUserByEmail(email, password) {
+  const p = getPool();
+  // Get all users with this email
+  const [users] = await p.execute('SELECT username, email, password_hash, phone, is_registered, created_at FROM users WHERE email = ?', [email]);
+  
+  // Try to validate password against each user with this email
+  for (const user of users) {
+    const valid = await bcrypt.compare(password, user.password_hash);
+    if (valid) return user;
+  }
+  
+  return null;
 }
 
 async function validateUser(username, password) {
@@ -133,4 +163,4 @@ async function deleteUser(username) {
   return true;
 }
 
-module.exports = { init, insertScore, getTop, findUserByUsername, createUser, validateUser, getUserScores, setPassword, deleteUser };
+module.exports = { init, insertScore, getTop, findUserByUsername, findUserByEmail, createUser, completeRegistration, validateUser, validateUserByEmail, getUserScores, setPassword, deleteUser };

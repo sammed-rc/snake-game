@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Register — Snake</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="register-page">
+    <div class="register-container">
+      <h1>🐍 Snake Game</h1>
+      <p class="subtitle">Create your account to start playing</p>
+      <form id="registerForm" class="auth-form">
+        <input id="regUsername" placeholder="Choose a username" maxlength="20" required />
+        <input id="regEmail" type="email" placeholder="Email address" required />
+        <input id="regPass" type="password" placeholder="Create a password" minlength="4" required />
+        <input id="regPhone" type="tel" placeholder="Phone number" required />
+        <button type="submit" class="register-btn">Create Account</button>
+        <div id="regMsg" class="auth-msg hidden"></div>
+      </form>
+      <p class="notes">Already have an account? <a href="/login.html" class="link">Login here</a></p>
+    </div>
+  </main>
+
+  <script>
+    (function(){
+      const registerForm = document.getElementById('registerForm');
+      const regUsername = document.getElementById('regUsername');
+      const regEmail = document.getElementById('regEmail');
+      const regPass = document.getElementById('regPass');
+      const regPhone = document.getElementById('regPhone');
+      const regMsg = document.getElementById('regMsg');
+
+      function showMsg(msg, type='error'){
+        regMsg.textContent = msg;
+        regMsg.classList.remove('hidden','error','success');
+        regMsg.classList.add(type === 'success' ? 'success' : 'error');
+      }
+
+      function clearMsg(){ regMsg.textContent=''; regMsg.classList.add('hidden'); }
+
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg();
+        const username = regUsername.value.trim();
+        const email = regEmail.value.trim();
+        const password = regPass.value;
+        const phone = regPhone.value.trim();
+        
+        if (!username || !email || !password || !phone) {
+          return showMsg('Please fill all fields');
+        }
+        if (username.length < 3) return showMsg('Username must be at least 3 characters');
+        if (password.length < 4) return showMsg('Password must be at least 4 characters');
+        
+        const btn = registerForm.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = 'Creating account...';
+        
+        try {
+          // Step 1: Register user
+          const res1 = await fetch('/api/register', { 
+            method: 'POST', 
+            credentials: 'same-origin', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ username, email, password }) 
+          });
+          
+          if (!res1.ok) { 
+            const j = await res1.json(); 
+            throw new Error(j.error || 'Registration failed'); 
+          }
+          
+          // Step 2: Complete registration with phone
+          const res2 = await fetch('/api/complete-registration', { 
+            method: 'POST', 
+            credentials: 'same-origin', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ phone }) 
+          });
+          
+          if (!res2.ok) {
+            const j = await res2.json();
+            throw new Error(j.error || 'Failed to complete registration');
+          }
+          
+          showMsg('Account created! Redirecting to game...', 'success');
+          setTimeout(() => window.location = '/', 1000);
+        } catch (err) { 
+          showMsg(err.message || 'Registration failed'); 
+          btn.disabled = false;
+          btn.textContent = 'Create Account';
+        }
+      });
+
+      // If already logged in, redirect
+      (async function(){
+        try {
+          const r = await fetch('/api/me', { credentials: 'same-origin' });
+          const me = await r.json();
+          if (me && me.is_registered) window.location = '/';
+        } catch (err) { /* ignore */ }
+      })();
+    })();
+  </script>
+</body>
+</html>

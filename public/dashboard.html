@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard — Snake</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="dashboard-page">
+    <div class="dashboard-container">
+      <div class="dashboard-header">
+        <h1>🎮 Game Dashboard</h1>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="totalGames">0</div>
+          <div class="stat-label">Total Games</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="highScore">0</div>
+          <div class="stat-label">High Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="avgScore">0</div>
+          <div class="stat-label">Average Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="rank">-</div>
+          <div class="stat-label">Global Rank</div>
+        </div>
+      </div>
+
+      <div class="recent-scores">
+        <h2>Your Recent Scores</h2>
+        <div id="scoresList"></div>
+      </div>
+
+      <div class="dashboard-actions">
+        <button id="playAgainBtn" class="play-btn">Play Again</button>
+        <a href="/account.html" class="account-link">Account Settings</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (async function(){
+      const logoutBtn = document.getElementById('logoutBtn');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const totalGames = document.getElementById('totalGames');
+      const highScore = document.getElementById('highScore');
+      const avgScore = document.getElementById('avgScore');
+      const rank = document.getElementById('rank');
+      const scoresList = document.getElementById('scoresList');
+
+      // Check authentication
+      try {
+        const r = await fetch('/api/me', { credentials: 'same-origin' });
+        const me = await r.json();
+        if (!me || !me.is_registered) {
+          window.location = '/login.html';
+          return;
+        }
+      } catch (err) {
+        window.location = '/login.html';
+        return;
+      }
+
+      // Load user scores
+      try {
+        const res = await fetch('/api/my-scores', { credentials: 'same-origin' });
+        const scores = await res.json();
+        
+        if (scores.length > 0) {
+          totalGames.textContent = scores.length;
+          highScore.textContent = Math.max(...scores.map(s => s.score));
+          const avg = Math.round(scores.reduce((sum, s) => sum + s.score, 0) / scores.length);
+          avgScore.textContent = avg;
+
+          // Display recent scores
+          const html = scores.slice(0, 10).map((s, i) => `
+            <div class="score-item">
+              <span class="score-number">#${i + 1}</span>
+              <span class="score-value">${s.score} points</span>
+              <span class="score-date">${new Date(s.created_at).toLocaleDateString()}</span>
+            </div>
+          `).join('');
+          scoresList.innerHTML = html;
+        } else {
+          scoresList.innerHTML = '<p class="no-scores">No games played yet. Start playing!</p>';
+        }
+
+        // Get global rank
+        const leaderRes = await fetch('/api/scores');
+        const leaderboard = await leaderRes.json();
+        const userHighScore = Math.max(...scores.map(s => s.score), 0);
+        const userRank = leaderboard.findIndex(s => s.score <= userHighScore) + 1;
+        rank.textContent = userRank > 0 ? `#${userRank}` : '-';
+      } catch (err) {
+        console.error('Error loading scores:', err);
+      }
+
+      logoutBtn.addEventListener('click', async () => {
+        await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+        window.location = '/login.html';
+      });
+
+      playAgainBtn.addEventListener('click', () => {
+        window.location = '/';
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -3,7 +3,10 @@
 
 CREATE TABLE IF NOT EXISTS users (
   username VARCHAR(100) PRIMARY KEY,
+  email VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  phone VARCHAR(20),
+  is_registered BOOLEAN DEFAULT FALSE,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

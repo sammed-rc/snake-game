@@ -20,8 +20,12 @@ app.use(session({
 
 // Redirect unauthenticated visitors to the login page for key routes
 app.use((req, res, next) => {
-  const protectedPaths = ["/", "/index.html", "/account.html"];
+  const protectedPaths = ["/", "/index.html", "/account.html", "/dashboard.html"];
   if (protectedPaths.includes(req.path) && !req.session.user) {
+    return res.redirect('/login.html');
+  }
+  // Check if user needs to complete registration
+  if ((req.path === "/" || req.path === "/index.html" || req.path === "/dashboard.html") && req.session.user && !req.session.user.is_registered) {
     return res.redirect('/login.html');
   }
   next();
@@ -30,13 +34,13 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.post('/api/register', async (req, res) => {
-  const { username, password } = req.body || {};
-  if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
+  const { username, email, password } = req.body || {};
+  if (!username || !email || !password || typeof username !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ error: 'Invalid payload' });
   }
   try {
-    await db.createUser(username, password);
-    req.session.user = { username };
+    await db.createUser(username, email, password);
+    req.session.user = { username, email, is_registered: false };
     res.status(201).json({ ok: true });
   } catch (err) {
     if (err && err.message === 'User exists') return res.status(400).json({ error: 'User exists' });
@@ -45,14 +49,31 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-app.post('/api/login', async (req, res) => {
-  const { username, password } = req.body || {};
-  if (!username || !password) return res.status(400).json({ error: 'Invalid payload' });
+app.post('/api/complete-registration', async (req, res) => {
+  if (!req.session || !req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  const { phone } = req.body || {};
+  if (!phone || typeof phone !== 'string') {
+    return res.status(400).json({ error: 'Invalid payload' });
+  }
   try {
-    const ok = await db.validateUser(username, password);
-    if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
-    req.session.user = { username };
+    await db.completeRegistration(req.session.user.email, phone);
+    req.session.user.is_registered = true;
+    req.session.user.phone = phone;
     res.json({ ok: true });
+  } catch (err) {
+    console.error('Complete registration error:', err);
+    res.status(500).json({ error: 'Could not complete registration' });
+  }
+});
+
+app.post('/api/login', async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ error: 'Invalid payload' });
+  try {
+    const user = await db.validateUserByEmail(email, password);
+    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    req.session.user = { username: user.username, email: user.email, is_registered: user.is_registered, phone: user.phone };
+    res.json({ ok: true, is_registered: user.is_registered });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Login failed' });
@@ -65,7 +86,12 @@ app.post('/api/logout', (req, res) => {
 
 app.get('/api/me', (req, res) => {
   if (!req.session.user) return res.json(null);
-  res.json({ username: req.session.user.username });
+  res.json({ 
+    username: req.session.user.username, 
+    email: req.session.user.email,
+    is_registered: req.session.user.is_registered,
+    phone: req.session.user.phone
+  });
 });
 
 // change password: requires currentPassword and newPassword

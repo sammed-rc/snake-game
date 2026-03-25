@@ -7,72 +7,149 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <main>
-    <h1>Welcome to Snake Game🐍</h1>
-    <section class="auth-page">
-      <form id="authForm" class="auth-form">
-        <input id="authUser" placeholder="Username" maxlength="20" required />
-        <input id="authPass" placeholder="Password" type="password" required />
-        <div class="auth-buttons">
-          <button type="button" id="loginBtn">Login</button>
-          <button type="button" id="registerBtn">Register</button>
-        </div>
-        <div id="authMsg" class="auth-msg hidden"></div>
-      </form>
-      <p class="notes">After logging in you'll be redirected to the game.</p>
-    </section>
+  <main class="register-page">
+    <div class="register-container">
+      <h1>🐍 Snake Game</h1>
+      
+      <!-- Stage 1: Login -->
+      <div id="loginStage">
+        <p class="subtitle">Login to your account</p>
+        <form id="loginForm" class="auth-form">
+          <input id="loginEmail" type="email" placeholder="Email address" required />
+          <input id="loginPass" type="password" placeholder="Password" required />
+          <button type="submit" class="register-btn">Login</button>
+          <div id="loginMsg" class="auth-msg hidden"></div>
+        </form>
+      </div>
+
+      <!-- Stage 2: Complete Registration -->
+      <div id="registrationStage" class="hidden">
+        <p class="subtitle">Complete your registration</p>
+        <form id="registrationForm" class="auth-form">
+          <input id="regEmail" type="email" placeholder="Email address" readonly />
+          <input id="regPhone" type="tel" placeholder="Phone number" required />
+          <button type="submit" class="register-btn">Complete Registration</button>
+          <div id="regMsg" class="auth-msg hidden"></div>
+        </form>
+      </div>
+
+      <p class="notes">After completing registration, you'll start playing immediately!</p>
+      <p class="notes">Don't have an account? <a href="/register.html" class="link">Register here</a></p>
+    </div>
   </main>
 
   <script>
     (function(){
-      const loginBtn = document.getElementById('loginBtn');
-      const registerBtn = document.getElementById('registerBtn');
-      const authUser = document.getElementById('authUser');
-      const authPass = document.getElementById('authPass');
-      const authMsg = document.getElementById('authMsg');
+      const loginStage = document.getElementById('loginStage');
+      const registrationStage = document.getElementById('registrationStage');
+      const loginForm = document.getElementById('loginForm');
+      const registrationForm = document.getElementById('registrationForm');
+      const loginEmail = document.getElementById('loginEmail');
+      const loginPass = document.getElementById('loginPass');
+      const loginMsg = document.getElementById('loginMsg');
+      const regEmail = document.getElementById('regEmail');
+      const regPhone = document.getElementById('regPhone');
+      const regMsg = document.getElementById('regMsg');
 
-      function show(msg, type='error'){
-        authMsg.textContent = msg;
-        authMsg.classList.remove('hidden','error','success');
-        authMsg.classList.add(type === 'success' ? 'success' : 'error');
+      function showMsg(el, msg, type='error'){
+        el.textContent = msg;
+        el.classList.remove('hidden','error','success');
+        el.classList.add(type === 'success' ? 'success' : 'error');
       }
 
-      function clearMsg(){ authMsg.textContent=''; authMsg.classList.add('hidden'); }
+      function clearMsg(el){ el.textContent=''; el.classList.add('hidden'); }
 
-      loginBtn.addEventListener('click', async () => {
-        clearMsg();
-        const username = authUser.value.trim();
-        const password = authPass.value;
-        if (!username || !password) return show('Enter username and password');
-        loginBtn.disabled = true; registerBtn.disabled = true;
+      // Stage 1: Login
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg(loginMsg);
+        const email = loginEmail.value.trim();
+        const password = loginPass.value;
+        if (!email || !password) return showMsg(loginMsg, 'Please enter email and password');
+        
+        const btn = loginForm.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = 'Logging in...';
+        
         try {
-          const res = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-          if (!res.ok) throw new Error('Login failed');
-          window.location = '/';
-        } catch (err) { show('Login failed'); }
-        loginBtn.disabled = false; registerBtn.disabled = false;
+          const res = await fetch('/api/login', { 
+            method: 'POST', 
+            credentials: 'same-origin', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ email, password }) 
+          });
+          
+          if (!res.ok) {
+            const j = await res.json();
+            throw new Error(j.error || 'Login failed');
+          }
+          
+          const data = await res.json();
+          
+          if (data.is_registered) {
+            // Already registered, go to game
+            showMsg(loginMsg, 'Login successful! Redirecting...', 'success');
+            setTimeout(() => window.location = '/', 800);
+          } else {
+            // Need to complete registration
+            loginStage.classList.add('hidden');
+            registrationStage.classList.remove('hidden');
+            regEmail.value = email;
+          }
+        } catch (err) { 
+          showMsg(loginMsg, err.message || 'Login failed'); 
+          btn.disabled = false;
+          btn.textContent = 'Login';
+        }
       });
 
-      registerBtn.addEventListener('click', async () => {
-        clearMsg();
-        const username = authUser.value.trim();
-        const password = authPass.value;
-        if (!username || !password) return show('Enter username and password');
-        loginBtn.disabled = true; registerBtn.disabled = true;
+      // Stage 2: Complete Registration
+      registrationForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearMsg(regMsg);
+        const phone = regPhone.value.trim();
+        if (!phone) return showMsg(regMsg, 'Please enter phone number');
+        
+        const btn = registrationForm.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = 'Completing...';
+        
         try {
-          const res = await fetch('/api/register', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-          if (!res.ok) { const j = await res.json(); throw new Error(j.error || 'Register failed'); }
-          window.location = '/';
-        } catch (err) { show(err.message || 'Register failed'); }
-        loginBtn.disabled = false; registerBtn.disabled = false;
+          const res = await fetch('/api/complete-registration', { 
+            method: 'POST', 
+            credentials: 'same-origin', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ phone }) 
+          });
+          
+          if (!res.ok) {
+            const j = await res.json();
+            throw new Error(j.error || 'Registration failed');
+          }
+          
+          showMsg(regMsg, 'Registration complete! Redirecting...', 'success');
+          setTimeout(() => window.location = '/', 800);
+        } catch (err) { 
+          showMsg(regMsg, err.message || 'Registration failed'); 
+          btn.disabled = false;
+          btn.textContent = 'Complete Registration';
+        }
       });
 
-      // If already logged in, go to / immediately
+      // If already logged in, check registration status
       (async function(){
         try {
           const r = await fetch('/api/me', { credentials: 'same-origin' });
           const me = await r.json();
-          if (me) window.location = '/';
+          if (me) {
+            if (me.is_registered) {
+              window.location = '/';
+            } else {
+              loginStage.classList.add('hidden');
+              registrationStage.classList.remove('hidden');
+              regEmail.value = me.email;
+            }
+          }
         } catch (err) { /* ignore */ }
       })();
     })();

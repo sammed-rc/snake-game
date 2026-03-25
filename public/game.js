@@ -7,88 +7,21 @@
   const difficultySel = document.getElementById('difficulty');
   const scoreEl = document.getElementById('score');
   const highEl = document.getElementById('high');
-  const submitForm = document.getElementById('submitForm');
-  const playerName = document.getElementById('playerName');
-  const authForm = document.getElementById('authForm');
-  const authUser = document.getElementById('authUser');
-  const authPass = document.getElementById('authPass');
-  const loginBtn = document.getElementById('loginBtn');
-  const registerBtn = document.getElementById('registerBtn');
-  const userInfo = document.getElementById('userInfo');
-  const userName = document.getElementById('userName');
   const logoutBtn = document.getElementById('logoutBtn');
 
   let currentUser = null; // { username }
-  const accountLink = document.getElementById('accountLink');
-  const authMsg = document.getElementById('authMsg');
-
-  function showAuthMessage(msg, type = 'error') {
-    if (!authMsg) return;
-    authMsg.textContent = msg;
-    authMsg.classList.remove('hidden', 'error', 'success');
-    authMsg.classList.add(type === 'success' ? 'success' : 'error');
-  }
-
-  function clearAuthMessage() {
-    if (!authMsg) return;
-    authMsg.textContent = '';
-    authMsg.classList.add('hidden');
-  }
 
   async function fetchMe() {
     try {
       const res = await fetch('/api/me', { credentials: 'same-origin' });
       const me = await res.json();
       currentUser = me;
-      if (me) {
-        userName.textContent = me.username;
-        userInfo.classList.remove('hidden');
-        authForm.classList.add('hidden');
-        if (accountLink) accountLink.classList.remove('hidden');
-      } else {
-        userInfo.classList.add('hidden');
-        authForm.classList.remove('hidden');
-        if (accountLink) accountLink.classList.add('hidden');
-      }
     } catch (err) { /* ignore */ }
   }
 
-  loginBtn.addEventListener('click', async () => {
-    clearAuthMessage();
-    const username = authUser.value.trim();
-    const password = authPass.value;
-    if (!username || !password) return showAuthMessage('Enter username and password');
-    loginBtn.disabled = true; registerBtn.disabled = true;
-    try {
-      const res = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-      if (!res.ok) throw new Error('Login failed');
-      await fetchMe();
-      authPass.value = '';
-      showAuthMessage('Logged in', 'success');
-    } catch (err) { showAuthMessage('Login failed'); }
-    loginBtn.disabled = false; registerBtn.disabled = false;
-  });
-
-  registerBtn.addEventListener('click', async () => {
-    clearAuthMessage();
-    const username = authUser.value.trim();
-    const password = authPass.value;
-    if (!username || !password) return showAuthMessage('Enter username and password');
-    loginBtn.disabled = true; registerBtn.disabled = true;
-    try {
-      const res = await fetch('/api/register', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-      if (!res.ok) { const j = await res.json(); throw new Error(j.error || 'Register failed'); }
-      await fetchMe();
-      authPass.value = '';
-      showAuthMessage('Registered and logged in', 'success');
-    } catch (err) { showAuthMessage(err.message || 'Register failed'); }
-    loginBtn.disabled = false; registerBtn.disabled = false;
-  });
-
   logoutBtn.addEventListener('click', async () => {
     await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
-    await fetchMe();
-    showAuthMessage('Logged out', 'success');
+    window.location = '/login.html';
   });
 
 
@@ -190,8 +123,18 @@
 
   function gameOver() {
     pause();
-    submitForm.classList.remove('hidden');
     if (score > high) { high = score; localStorage.setItem('snake_high', String(high)); highEl.textContent = high; }
+    
+    // Auto-submit score and redirect to dashboard
+    (async () => {
+      try {
+        const body = { score: score };
+        await fetch('/api/scores', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        setTimeout(() => window.location = '/dashboard.html', 1500);
+      } catch (err) {
+        console.error('Could not submit score');
+      }
+    })();
   }
 
   // controls
@@ -223,22 +166,6 @@
   restartBtn.addEventListener('click', restart);
   // Update interval immediately when user changes difficulty while running
   difficultySel.addEventListener('change', () => { if (running) setGameInterval(); });
-
-  submitForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const scoreVal = score;
-    const name = playerName.value.trim() || undefined;
-    try {
-      const body = currentUser ? { score: scoreVal } : { name: name || 'Anonymous', score: scoreVal };
-      const res = await fetch('/api/scores', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!res.ok) { throw new Error('Failed to submit'); }
-      submitForm.classList.add('hidden');
-      playerName.value = '';
-      fetchLeaderboard();
-    } catch (err) {
-      alert('Could not submit score');
-    }
-  });
 
 
   async function fetchLeaderboard() {
